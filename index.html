@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Midnight Memories</title>
+<style>
+:root{--n:#171923;--i:#29283D;--m:#51445F;--a:#B18B69;--c:#E6D8BB;--r:#9c3b4a}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:var(--n);color:var(--c);font-family:"Courier New",Courier,monospace}
+#bg{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#veil{position:fixed;inset:0;background:var(--n);opacity:0;transition:opacity .8s;pointer-events:none}
+body[data-s=menu] #veil{opacity:.3}body[data-s=galeria] #veil,body[data-s=biblioteca] #veil{opacity:.8}
+body[data-s=lector] #veil{opacity:.88}body[data-s=sorpresa] #veil{opacity:.35}
+.screen{position:fixed;inset:0;overflow:auto;padding:clamp(16px,4vw,48px);display:flex;flex-direction:column;align-items:center;opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s}
+.screen.active{opacity:1;visibility:visible}
+h1,h2{font-weight:700;letter-spacing:.08em;text-shadow:3px 3px 0 var(--n),0 0 18px rgba(177,139,105,.45)}
+h1{font-size:clamp(28px,6vw,60px)}h2{font-size:clamp(22px,4vw,36px);margin:8px 0 22px;text-align:center}
+.btn{font:inherit;font-weight:700;letter-spacing:.06em;color:var(--c);background:var(--i);border:3px solid var(--a);padding:12px 22px;cursor:pointer;box-shadow:4px 4px 0 var(--n);transition:transform .12s,box-shadow .12s,background .2s}
+.btn:hover,.btn:focus-visible{background:var(--m);transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--n),0 0 16px rgba(177,139,105,.5);outline:none}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--n)}
+.back{align-self:flex-start;margin-bottom:6px;padding:8px 14px;font-size:14px}
+/* bienvenida */
+#welcome{justify-content:space-between;text-align:center}
+#welcome p{max-width:34ch;margin:14px auto 0;line-height:1.6;font-size:clamp(15px,2.2vw,19px)}
+#welcome .btn{margin-bottom:3vh;font-size:20px;animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:4px 4px 0 var(--n),0 0 22px rgba(177,139,105,.7)}}
+/* menu */
+#menu{justify-content:center;text-align:center}
+.doors{display:flex;gap:clamp(14px,3vw,34px);flex-wrap:wrap;justify-content:center;margin-top:6px}
+.door{width:170px;padding:26px 12px 20px;font-size:17px;line-height:1.4;border-radius:70px 70px 0 0}
+.door b{display:block;font-size:38px;color:var(--a);margin-bottom:10px;text-shadow:0 0 14px rgba(177,139,105,.8)}
+/* galeria */
+.wrap{width:100%;max-width:1000px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:30px 22px;padding:10px 6px 40px}
+.pol{background:var(--c);color:var(--n);padding:9px 9px 8px;transform:rotate(var(--r));box-shadow:5px 6px 0 rgba(0,0,0,.4);cursor:pointer;transition:transform .25s}
+.pol:hover{transform:rotate(0) scale(1.06) translateY(-4px);z-index:2}
+.pol img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:var(--i);image-rendering:auto}
+.pol figcaption{font-size:13px;text-align:center;padding-top:9px;font-weight:700}
+#lb{position:fixed;inset:0;background:rgba(23,25,35,.94);display:flex;align-items:center;justify-content:center;gap:12px;padding:16px;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s;z-index:9}
+#lb.on{opacity:1;visibility:visible}
+#lb .pol{max-width:min(520px,78vw);cursor:default;transform:rotate(-1.5deg);padding:14px 14px 16px}
+#lb .pol:hover{transform:rotate(-1.5deg)}
+#lb .pol img{max-height:58vh;object-fit:contain;aspect-ratio:auto;width:100%}
+#lbD{font-weight:700;margin-top:12px;font-size:15px}#lbT{font-size:14px;line-height:1.5;margin-top:6px;max-height:18vh;overflow:auto}
+.nav{font-size:26px;padding:8px 14px}
+#lbX{position:absolute;top:14px;right:14px;padding:6px 12px}
+/* poemas */
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:24px;padding:6px 6px 40px}
+.carta{font-family:Georgia,serif;background:var(--c);color:#3b2f3a;padding:26px 18px 20px;text-align:center;cursor:pointer;box-shadow:5px 6px 0 rgba(0,0,0,.4);transform:rotate(var(--r));transition:transform .25s;position:relative;border:0}
+.carta:hover,.carta:focus-visible{transform:rotate(0) translateY(-6px);outline:none}
+.carta::before{content:"";position:absolute;inset:6px;border:1px dashed var(--a);pointer-events:none}
+.carta h3{font-size:19px;font-style:italic;margin-bottom:8px}.carta span{color:var(--r);font-size:20px}
+/* lector / papel */
+.paper{font-family:Georgia,"Times New Roman",serif;color:#3b2f3a;width:100%;max-width:640px;padding:clamp(28px,6vw,60px) clamp(24px,6vw,64px);position:relative;background:
+repeating-linear-gradient(0deg,rgba(81,68,95,.07) 0 1px,transparent 1px 31px),
+radial-gradient(ellipse at 20% 10%,#efe3c8,#e6d8bb 60%,#d8c7a4);box-shadow:0 0 0 3px var(--a),8px 10px 0 rgba(0,0,0,.45);margin-bottom:40px}
+.paper::before,.paper::after{content:"✦  ❦  ✦";position:absolute;left:0;right:0;text-align:center;color:var(--a);font-size:15px;letter-spacing:6px}
+.paper::before{top:12px}.paper::after{bottom:12px}
+.paper h2{color:#3b2f3a;text-shadow:none;font-family:Georgia,serif;font-style:italic;font-weight:400}
+.paper .txt{white-space:pre-line;font-size:clamp(17px,2.4vw,20px);line-height:1.85;text-align:center}
+.paper .sign{text-align:right;margin-top:26px;font-style:italic;font-size:20px;color:var(--r)}
+/* sorpresa */
+#sorpresa{justify-content:center;text-align:center}
+.env{width:230px;height:150px;background:var(--m);border:3px solid var(--a);position:relative;cursor:pointer;box-shadow:6px 6px 0 var(--n),0 0 30px rgba(177,139,105,.35);margin:20px auto;transition:transform .3s}
+.env:hover{transform:scale(1.05)}
+.env::before{content:"";position:absolute;left:0;top:0;border:112px solid transparent;border-top:75px solid var(--i);border-bottom:0;transform-origin:top;transition:transform .6s}
+.env i{position:absolute;left:50%;top:48%;width:34px;height:34px;margin:-17px;background:var(--r);border-radius:50%;box-shadow:inset -4px -4px 0 rgba(0,0,0,.25);z-index:2;transition:opacity .3s}
+.env.open{display:none}
+#carta{display:none;animation:rise .9s ease-out}#carta.show{display:block}
+@keyframes rise{from{opacity:0;transform:translateY(40px)}}
+/* apertura */
+#bg{transform-origin:50% 0;animation:dolly 9s cubic-bezier(.25,.55,.2,1) both}
+@keyframes dolly{from{transform:scale(1.5)}to{transform:scale(1)}}
+#welcome>div{transition:opacity 2.2s}
+#welcome .btn{transition:opacity 2.2s,transform .12s,box-shadow .12s,background .2s}
+body.intro #welcome>*{opacity:0;pointer-events:none}
+#skip{position:fixed;bottom:14px;left:0;right:0;text-align:center;font-size:13px;color:var(--c);opacity:.5;pointer-events:none;transition:opacity 1s;z-index:5}
+body:not(.intro) #skip{opacity:0}
+@media(max-width:560px){#lb{flex-wrap:wrap}.nav{order:2}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-s="welcome" class="intro">
+<canvas id="bg"></canvas><div id="veil"></div><div id="skip">toca para saltar</div>
+
+<section class="screen active" id="welcome">
+  <div><h1>Midnight Memories</h1><p id="frase"></p></div>
+  <button class="btn" data-go="menu">Entrar</button>
+</section>
+
+<section class="screen" id="menu">
+  <h2 id="saludo"></h2>
+  <div class="doors">
+    <button class="btn door" data-go="galeria"><b>☾</b>Nuestros recuerdos</button>
+    <button class="btn door" data-go="biblioteca"><b>✎</b>Para ti</button>
+    <button class="btn door" data-go="sorpresa"><b>✉</b>Una última sorpresa</button>
+  </div>
+</section>
+
+<section class="screen" id="galeria">
+  <div class="wrap"><button class="btn back" data-go="menu">‹ Volver</button>
+  <h2>Nuestros recuerdos</h2><div class="grid" id="grid"></div></div>
+</section>
+<div id="lb" aria-modal="true">
+  <button class="btn" id="lbX" aria-label="Cerrar">✕</button>
+  <button class="btn nav" id="lbP" aria-label="Anterior">‹</button>
+  <figure class="pol"><img id="lbI" alt=""><p id="lbD"></p><p id="lbT"></p></figure>
+  <button class="btn nav" id="lbN" aria-label="Siguiente">›</button>
+</div>
+
+<section class="screen" id="biblioteca">
+  <div class="wrap"><button class="btn back" data-go="menu">‹ Volver</button>
+  <h2>Para ti</h2><div class="shelf" id="shelf"></div></div>
+</section>
+
+<section class="screen" id="lector">
+  <div class="wrap" style="max-width:640px"><button class="btn back" data-go="biblioteca">‹ Biblioteca</button>
+  <article class="paper"><h2 id="rT"></h2><div class="txt" id="rX"></div></article></div>
+</section>
+
+<section class="screen" id="sorpresa">
+  <div class="wrap" style="max-width:640px"><button class="btn back" data-go="menu" style="display:block">‹ Volver</button>
+  <div id="sobre"><h2>Tienes una carta</h2><div class="env" id="env" tabindex="0" role="button" aria-label="Abrir la carta"><i></i></div><p>Toca el sobre para abrirlo</p></div>
+  <article class="paper" id="carta"><h2 id="cT"></h2><div class="txt" id="cX"></div><p class="sign" id="cF"></p></article></div>
+</section>
+
+<script>
+/* ============================================================
+   EDITA AQUÍ: textos, fotos y poemas. Guarda y recarga el navegador.
+   Fotos: copia tus imágenes a la carpeta "img" junto a este archivo
+   y escribe su nombre en "src". Si una foto no existe, se muestra
+   una ilustración de reemplazo.
+   ============================================================ */
+const CONFIG = {
+  nombre: "mi amor",
+  bienvenida: "Pasa, hay un pequeño mundo encendido esperándote esta noche.",
+  fotos: [
+    {src:"img/img1.jpg", fecha:"Hogar", texto:"Estar contigo, es estar en casa."},
+    {src:"img/img2.jpg", fecha:"Una tarde cualquiera", texto:"Ese día me di cuenta de lo mucho que me gustabas."},
+    {src:"img/img3.jpg", fecha:"Signo de amor", texto:"Yo la amo dmasiau."},
+    {src:"img/img4.jpg", fecha:"Copetiaos", texto:"Vinito, amor y rock n' roll."},
+    {src:"img/img7.jpg", fecha:"Tu", texto:"Eres lo mas bonito de este mundo."},
+    {src:"img/img6.jpg", fecha:"Tu, denuevo", texto:"Y es que te miraria hasta que explote el sol."},
+    {src:"img/img5.jpg", fecha:"Wawita", texto:"Igual de bonito y chiquito que su madre."},
+    {src:"img/img5.jpg", fecha:"Wawita", texto:"Igual de bonito y chiquito que su madre."},
+    {src:"img/img5.jpg", fecha:"Wawita", texto:"Igual de bonito y chiquito que su madre."},
+    {src:"img/img5.jpg", fecha:"Wawita", texto:"Igual de bonito y chiquito que su madre."},
+    {src:"img/img5.jpg", fecha:"Wawita", texto:"Igual de bonito y chiquito que su madre."},
+  ],
+  poemas: [
+    {titulo:"Poemita 1", texto:`.`},
+    {titulo:"Poemita 2", texto:`.`},
+    {titulo:"Aquí dentro, contigo", texto:`Afuera hace frío,
+pero aquí dentro, contigo,
+hasta el silencio abriga.
+
+Quédate un rato más.
+Que la noche espere.`},
+    {titulo: ".", texto:'.'
+
+    },
+    {titulo: ".", texto:'.'
+
+    },
+    {titulo: ".", texto:'.'
+
+    },
+    {titulo: ".", texto:'.'
+
+    },
+    {titulo: ".", texto:'.'
+
+    },
+  ],
+  carta: {
+    titulo: "Feliz Navidad",
+    texto: `Esta es tu última carta.
+
+Quería regalarte algo que no cupiera en una caja, algo que pudieras abrir una y otra vez, incluso cuando yo no estuviera a tu lado. Un pequeño lugar donde nuestros recuerdos tuvieran luz propia, donde cada fotografía guardara un instante y cada palabra pudiera recordarte cuánto te amo.
+
+Quería que, en esos días en los que no pueda estar cerca de ti, puedas entrar aquí y sentirme un poquito más cerca. Que, aunque nos separen algunos kilómetros, nunca te falte un pedacito de mí acompañándote.
+
+Gracias por cada día, por cada risa, por cada abrazo y por todos esos momentos que, aunque a veces parezcan pequeños, terminan significándolo todo para mí.
+
+Gracias por quedarte, por elegirme y por permitirme compartir mi vida contigo. Gracias por amarme, por ser tú, por tu sonrisa, por esa risa que tanto me gusta escuchar, por tus palabras, tus ocurrencias, tu cariño y tu paciencia. Gracias incluso por esas pequeñas cosas que quizás ni siquiera notas, pero que yo guardo con muchísimo amor.
+
+Y es que, más que una carta de amor, quisiera que esta fuera una carta de agradecimiento. Porque, si lo pienso bien, el regalo nunca ha sido algo que yo pueda darte en Navidad. El verdadero regalo ha sido para mí cada segundo que he tenido la suerte de pasar a tu lado, cada recuerdo que hemos construido y cada día en el que puedo seguir descubriendo lo maravillosa que eres.
+
+Ojalá pudiera guardar todos nuestros momentos en algún lugar, para volver a ellos cuando los extrañe. Ojalá pudiera detener un poquito el tiempo cuando estamos juntos, cuando te miro y pienso, sin necesidad de decirlo, lo feliz que me hace tenerte.
+
+No sé cuántas fotografías nos faltan por tomar, cuántos poemas me quedan por escribirte ni cuántas historias nos esperan. Pero sí sé que quiero seguir llenando este pequeño universo de nosotros, de recuerdos, de risas y de todas esas cosas que hacen que la vida sea más bonita cuando la comparto contigo.
+
+Eres lo mejor del mundo, y yo, entre tantas casualidades que pudieron ocurrir, soy el más afortunado por haberte encontrado.
+
+Feliz Navidad, mi amor.
+
+Y gracias, sobre todo, por ser mi persona favorita.`,
+    firma: "Con todo mi cariño, te amo demasiado"
+  }
+};
+
+/* ---------- Navegación ---------- */
+const $=s=>document.querySelector(s);
+function go(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active",s.id===id));document.body.dataset.s=id;$("#"+id).scrollTop=0}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)go(b.dataset.go)});
+$("#frase").textContent=CONFIG.bienvenida;
+$("#saludo").textContent="¿A dónde vamos, "+CONFIG.nombre+"?";
+
+/* ---------- Imagen de reemplazo (pixel art en SVG) ---------- */
+function ph(i){
+  let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges"><rect width="32" height="32" fill="#29283D"/><rect y="20" width="32" height="12" fill="#171923"/>';
+  for(let k=0;k<9;k++)s+=`<rect x="${(k*7+i*5)%30}" y="${(k*11+i*3)%14}" width="1" height="1" fill="#E6D8BB"/>`;
+  s+='<rect x="22" y="4" width="5" height="5" fill="#E6D8BB"/><rect x="24" y="3" width="4" height="4" fill="#29283D"/>';
+  s+='<rect x="9" y="15" width="12" height="9" fill="#51445F"/><rect x="8" y="12" width="14" height="3" fill="#171923"/><rect x="11" y="17" width="3" height="3" fill="#B18B69"/><rect x="17" y="17" width="3" height="3" fill="#B18B69"/></svg>';
+  return "data:image/svg+xml,"+encodeURIComponent(s);
+}
+
+/* ---------- Galería + visor ---------- */
+let cur=0;
+const fotos=CONFIG.fotos;
+fotos.forEach((f,i)=>{
+  const d=document.createElement("figure");d.className="pol";d.style.setProperty("--r",((i*37%7)-3)+"deg");d.tabIndex=0;
+  d.innerHTML=`<img alt="${f.fecha}" src="${f.src}" loading="lazy"><figcaption>${f.fecha}</figcaption>`;
+  const im=d.querySelector("img");im.onerror=()=>{im.onerror=null;im.src=ph(i)};
+  d.onclick=()=>show(i);d.onkeydown=e=>{if(e.key==="Enter")show(i)};
+  $("#grid").appendChild(d);
+});
+function show(i){
+  cur=(i+fotos.length)%fotos.length;const f=fotos[cur],im=$("#lbI");
+  im.onerror=()=>{im.onerror=null;im.src=ph(cur)};im.src=f.src;
+  $("#lbD").textContent=f.fecha;$("#lbT").textContent=f.texto;$("#lb").classList.add("on");
+}
+const close=()=>$("#lb").classList.remove("on");
+$("#lbX").onclick=close;$("#lbP").onclick=()=>show(cur-1);$("#lbN").onclick=()=>show(cur+1);
+$("#lb").onclick=e=>{if(e.target.id==="lb")close()};
+document.addEventListener("keydown",e=>{
+  if(!$("#lb").classList.contains("on"))return;
+  if(e.key==="Escape")close();if(e.key==="ArrowLeft")show(cur-1);if(e.key==="ArrowRight")show(cur+1);
+});
+
+/* ---------- Biblioteca de poemas ---------- */
+CONFIG.poemas.forEach((p,i)=>{
+  const b=document.createElement("button");b.className="carta";b.style.setProperty("--r",((i*53%5)-2)+"deg");
+  b.innerHTML=`<span>✉</span><h3></h3>`;b.querySelector("h3").textContent=p.titulo;
+  b.onclick=()=>{$("#rT").textContent=p.titulo;$("#rX").textContent=p.texto;go("lector")};
+  $("#shelf").appendChild(b);
+});
+
+/* ---------- Sorpresa ---------- */
+function abrir(){$("#env").classList.add("open");$("#sobre").style.display="none";$("#carta").classList.add("show");$("#sorpresa").scrollTop=0}
+$("#cT").textContent=CONFIG.carta.titulo;$("#cX").textContent=CONFIG.carta.texto;$("#cF").textContent=CONFIG.carta.firma;
+$("#env").onclick=abrir;$("#env").onkeydown=e=>{if(e.key==="Enter"||e.key===" ")abrir()};
+
+/* ---------- Escena en pixel art + animación de apertura ---------- */
+const P={n:"#171923",i:"#29283D",m:"#51445F",a:"#B18B69",c:"#E6D8BB",r:"#9c3b4a",
+  az:"#5b7fa6",am:"#c9a23c",oj:"#8fc3e0",k:"#0b0b10"};
+const cv=$("#bg"),x=cv.getContext("2d");let W,H=108,stars=[],snow=[],IT=0,skip=0,T0=null;
+const END=9; /* duración de la apertura en segundos */
+function size(){
+  W=Math.round(H*innerWidth/innerHeight);cv.width=W;cv.height=H;
+  stars=Array.from({length:Math.round(W*.45)},()=>({x:Math.random()*W|0,y:Math.random()*62|0,p:Math.random()*6.28,d:Math.random()*3.5}));
+  snow=Array.from({length:60},()=>({x:Math.random()*W,y:Math.random()*H,s:.1+Math.random()*.2,p:Math.random()*6}));
+}
+addEventListener("resize",size);size();
+const R=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(a|0,b|0,w,h)};
+const ramp=(a,b)=>Math.max(0,Math.min(1,(IT-a)/(b-a)));
+const hill=(i,b,f)=>b+Math.sin(i*.045+f)*5+Math.sin(i*.11+f)*2;
+/* Coraline: sprite de 13x19 píxeles (cada letra es un color de la paleta PAL) */
+const SPR=[
+  "...kkkkkkk...",
+  "..kgbbbbbBk..",
+  ".kbkkkkkkkbk.",
+  ".kbsssssssbk.",
+  "ksbsEsssEsbsk",
+  "ksbsesssesbsk",
+  ".kbsssssssbk.",
+  "..kbkssskbk..",
+  "..kbbkkkbbk..",
+  "...kyYsYyk...",
+  "..kyryyyyyk..",
+  "..kyyyrryyk..",
+  "..kyyyyyrrkrr",
+  "..syyyyyyysrr",
+  "..kYYYYYYYkrr",
+  "...kkkkkkk.kk",
+  "...knnknnk...",
+  "..koookoook..",
+  "..kkkkkkkkk.."
+];
+const PAL={k:"#0b0b10",b:"#1c2a7a",B:"#2b3d9e",g:"#9a9a9a",s:"#faeec0",e:"#6b4513",E:"#e0c88f",y:"#fbe32a",Y:"#f2cb22",r:"#7c0c20",n:"#1b2a4a",o:"#fbe32a"};
+function sprite(ox,oy,blink){
+  SPR.forEach((row,j)=>{for(let i=0;i<row.length;i++){
+    let ch=row[i];if(blink&&(ch==="e"||ch==="E"))ch="s";
+    const c=PAL[ch];if(c)R(ox+i,oy+j,1,1,c);
+  }});
+}
+function draw(t){
+  x.globalAlpha=1;R(0,0,W,H,"#000");
+  /* 0–2.5s cielo y estrellas */
+  x.globalAlpha=ramp(0,2.5);
+  ["#171923","#171923","#1d1f2c","#232536","#29283D","#34304a"].forEach((c,k)=>R(0,k*H/6,W,H/6+1,c));
+  stars.forEach(s=>{if(IT>s.d&&Math.sin(t*1.6+s.p)>-.3){x.globalAlpha=Math.min(1,(IT-s.d)*2);R(s.x,s.y,1,1,s.p>4?P.a:P.c)}});
+  /* 1.5–3.5s luna */
+  x.globalAlpha=ramp(1.5,3.5);
+  const mx=W*.8|0;
+  for(let dy=-9;dy<=9;dy++)for(let dx=-9;dx<=9;dx++)
+    if(dx*dx+dy*dy<=81&&(dx-4)**2+(dy+3)**2>64)R(mx+dx,24+dy,1,1,P.c);
+  /* 2.5–4.5s colinas lejanas y pinos */
+  x.globalAlpha=ramp(2.5,4.5);
+  for(let i=0;i<W;i++){const y=hill(i,76,0);R(i,y,1,H-y,"#3b3350")}
+  [.07,.15,.3,.72,.86,.94].forEach((f,k)=>{
+    const px=W*f|0,ty=hill(px,76,0)-15-k%2*3;
+    for(let r=0;r<8;r++)R(px-r,ty+r*2,r*2+1,2,P.n);R(px,ty+16,1,3,P.n);
+  });
+  /* 3.5–5.5s suelo cercano */
+  x.globalAlpha=ramp(3.5,5.5);
+  for(let i=0;i<W;i++){const y=hill(i,91,2);R(i,y,1,H-y,"#221f2f")}
+  /* 4.5–6.2s la casa; 6–7s se encienden las luces */
+  const hx=(W/2-36)|0,g=89;
+  x.globalAlpha=ramp(4.5,6.2);
+  R(hx+29,g-42,5,12,P.i);R(hx,g-22,40,22,P.m);
+  for(let r=0;r<16;r++){const w=2+r*3;R(hx+20-w/2,g-38+r,w,1,P.n)}
+  R(hx+20,g-40,1,2,P.a);
+  [5,27].forEach(o=>{R(hx+o,g-17,8,8,P.i)});
+  R(hx+16,g-13,8,13,P.n);
+  const lit=ramp(6,7);x.globalAlpha=lit;
+  const fl=Math.sin(t*7)>.55?"#c79f7a":P.a;
+  [5,27].forEach(o=>{R(hx+o,g-17,8,8,fl);R(hx+o+3,g-17,1,8,P.m);R(hx+o,g-14,8,1,P.m)});
+  R(hx+22,g-7,1,1,P.a);
+  x.globalAlpha=.14*lit;R(hx+10,g,20,3,P.a);
+  for(let k=0;k<5;k++){const u=(t*8+k*7)%32;x.globalAlpha=lit*(.55-u/60);R(hx+31+Math.sin(t+k)*2,g-44-u,2,2,P.c)}
+  /* 7–8.6s Coraline y el gato llegan caminando */
+  const a=ramp(7,8.6),cx=hx+44+Math.round((1-a)*14),yg=93,mv=a<1,
+        wk=mv?Math.round(Math.sin(t*10)):0,b=mv?-Math.abs(wk):Math.round(Math.sin(t*3)*.6);
+  x.globalAlpha=a;
+  sprite(cx,yg-19+b,t%4>3.85); /* Coraline */
+  /* El gato negro: ojos azules y luz de luna en el lomo */
+  const c2=cx+15,w=Math.sin(t*4)>0?1:0;
+  R(c2,yg-6,8,1,P.m);R(c2+6,yg-10,4,1,P.m);
+  R(c2,yg-5,8,4,P.k);R(c2+6,yg-9,4,4,P.k);R(c2+6,yg-11,1,2,P.k);R(c2+9,yg-11,1,2,P.k);
+  if(t%5<4.8){R(c2+7,yg-8,1,1,P.oj);R(c2+9,yg-8,1,1,P.oj)}
+  R(c2-2,yg-5,2,1,P.k);R(c2-3,yg-9-w,1,5+w,P.k);
+  R(c2+1+wk,yg-1,1,1,P.k);R(c2+6-wk,yg-1,1,1,P.k);
+  x.globalAlpha=1;
+  if(document.body.dataset.s==="sorpresa"){
+    snow.forEach(s=>{s.y+=s.s;s.x+=Math.sin(t+s.p)*.08;if(s.y>H){s.y=-2;s.x=Math.random()*W}R(s.x,s.y,1,1,P.c)});
+  }
+}
+/* saltar la apertura con un toque */
+document.addEventListener("click",()=>{
+  if(!document.body.classList.contains("intro"))return;
+  skip+=Math.max(0,END+.1-IT);cv.style.animation="none";
+});
+requestAnimationFrame(function loop(ms){
+  if(T0===null)T0=ms;
+  IT=(ms-T0)/1000+skip;
+  if(IT>=END&&document.body.classList.contains("intro"))document.body.classList.remove("intro");
+  draw(ms/1000);requestAnimationFrame(loop);
+});
+</script>
+</body>
+</html>
