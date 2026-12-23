@@ -26,7 +26,8 @@ h1{font-size:clamp(28px,6vw,60px)}h2{font-size:clamp(22px,4vw,36px);margin:8px 0
 #welcome .btn{margin-bottom:3vh;font-size:20px;animation:pulse 2.4s ease-in-out infinite}
 @keyframes pulse{50%{box-shadow:4px 4px 0 var(--n),0 0 22px rgba(177,139,105,.7)}}
 /* menu */
-#menu{justify-content:center;text-align:center}
+#menu{justify-content:flex-start;text-align:center}
+#menu>:first-child{margin-top:auto}#menu>:last-child{margin-bottom:auto}
 .doors{display:flex;gap:clamp(14px,3vw,34px);flex-wrap:wrap;justify-content:center;margin-top:6px}
 .door{width:170px;padding:26px 12px 20px;font-size:17px;line-height:1.4;border-radius:70px 70px 0 0}
 .door b{display:block;font-size:38px;color:var(--a);margin-bottom:10px;text-shadow:0 0 14px rgba(177,139,105,.8)}
@@ -61,7 +62,9 @@ radial-gradient(ellipse at 20% 10%,#efe3c8,#e6d8bb 60%,#d8c7a4);box-shadow:0 0 0
 .paper .txt{white-space:pre-line;font-size:clamp(17px,2.4vw,20px);line-height:1.85;text-align:center}
 .paper .sign{text-align:right;margin-top:26px;font-style:italic;font-size:20px;color:var(--r)}
 /* sorpresa */
-#sorpresa{justify-content:center;text-align:center}
+#sorpresa{justify-content:flex-start;text-align:center}
+#sorpresa>.wrap{margin-block:auto}
+.paper{padding-block:clamp(46px,7vw,70px)}
 .env{width:230px;height:150px;background:var(--m);border:3px solid var(--a);position:relative;cursor:pointer;box-shadow:6px 6px 0 var(--n),0 0 30px rgba(177,139,105,.35);margin:20px auto;transition:transform .3s}
 .env:hover{transform:scale(1.05)}
 .env::before{content:"";position:absolute;left:0;top:0;border:112px solid transparent;border-top:75px solid var(--i);border-bottom:0;transform-origin:top;transition:transform .6s}
@@ -79,10 +82,14 @@ body.intro #welcome>*{opacity:0;pointer-events:none}
 body:not(.intro) #skip{opacity:0}
 @media(max-width:560px){#lb{flex-wrap:wrap}.nav{order:2}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#music-btn{position:fixed;top:14px;right:14px;z-index:10;padding:8px 12px;font-size:14px;min-width:84px}
+#lb{z-index:20}
 </style>
 </head>
 <body data-s="welcome" class="intro">
 <canvas id="bg"></canvas><div id="veil"></div><div id="skip">toca para saltar</div>
+<audio id="bg-music" loop preload="auto"></audio>
+<button class="btn" id="music-btn"  type="button" aria-label="Musica">♪ Off</button>
 
 <section class="screen active" id="welcome">
   <div><h1>Midnight Memories</h1><p id="frase"></p></div>
@@ -132,6 +139,7 @@ body:not(.intro) #skip{opacity:0}
    y escribe su nombre en "src". Si una foto no existe, se muestra
    una ilustración de reemplazo.
    ============================================================ */
+
 const CONFIG = {
   nombre: "mi amor",
   bienvenida: "Pasa, hay un pequeño mundo encendido esperándote esta noche.",
@@ -146,8 +154,21 @@ const CONFIG = {
     {src:"img/img5.jpg", fecha:"Wawita", texto:"Igual de bonito y chiquito que su madre."},
     {src:"img/img5.jpg", fecha:"Wawita", texto:"Igual de bonito y chiquito que su madre."},
     {src:"img/img5.jpg", fecha:"Wawita", texto:"Igual de bonito y chiquito que su madre."},
-    {src:"img/img5.jpg", fecha:"Wawita", texto:"Igual de bonito y chiquito que su madre."},
-    {src:"img/img5.jpg", fecha:"Wawita", texto:"Igual de bonito y chiquito que su madre."},
+    {src:"img/24.jpeg", fecha:"Wawita", texto:"Igual de bonito y chiquito que su madre."},
+    {src:"img/23.jpeg", fecha:"Wawita", texto:"Igual de bonito y chiquito que su madre."},
+    {src: "img/10.jpeg", fecha:"" , texto: ""},
+    {src: "img/12.jpeg", fecha:"" , texto: ""},
+    {src: "img/13.jpeg", fecha:"" , texto: ""},
+    {src: "img/14.jpeg", fecha:"" , texto: ""},
+    {src: "img/15.jpeg", fecha:"" , texto: ""},
+    {src: "img/16.jpeg", fecha:"" , texto: ""},
+    {src: "img/17.jpeg", fecha:"" , texto: ""},
+    {src: "img/18.jpeg", fecha:"e" , texto: ""},
+    {src: "img/19.jpeg", fecha:"d" , texto: ""},
+    {src: "img/20.jpeg", fecha:"c" , texto: ""},
+    {src: "img/21.jpeg", fecha:"b" , texto: ""},
+    {src: "img/11.jpeg", fecha:"a" , texto: ""},
+    
   ],
   poemas: [
     {titulo:"Poemita 1", texto:`.`},
@@ -203,6 +224,57 @@ Y gracias, sobre todo, por ser mi persona favorita.`,
 
 /* ---------- Navegación ---------- */
 const $=s=>document.querySelector(s);
+/* ---------- Música: autoplay con fade in ---------- */
+/* Se prueban estos archivos en orden; pon tu canción en la carpeta "audio" junto a index.html */
+const MUSICA=["audio/howl.mp3","audio/cancion.mp3","audio/canción.mp3","audio/cancion.ogg","audio/cancion.m4a","audio/cancion.wav"];
+const bgm=$("#bg-music"),mBtn=$("#music-btn"),VOL=0.45;
+let fadeT=null,muted=false,mi=0,noFile=false,picked=false;
+function fadeTo(v,ms,done){
+  clearInterval(fadeT);const from=bgm.volume,t0=performance.now();
+  fadeT=setInterval(()=>{
+    const k=Math.min(1,(performance.now()-t0)/ms);
+    bgm.volume=Math.max(0,Math.min(1,from+(v-from)*k));
+    if(k===1){clearInterval(fadeT);if(done)done()}
+  },50);
+}
+function label(){
+  if(noFile){mBtn.textContent="♪ ✕";mBtn.title="No se encontró la canción. Toca para elegir el archivo.";return}
+  mBtn.textContent=(muted||bgm.paused)?"♪ Off":"♪ On";mBtn.title="";
+}
+function startMusic(ms){
+  if(muted||noFile)return;
+  bgm.volume=0;
+  const p=bgm.play();
+  if(p&&p.then)p.then(()=>{fadeTo(VOL,ms||4000);label()}).catch(()=>label());
+}
+function loadNext(){
+  if(mi<MUSICA.length){bgm.src=MUSICA[mi++];return true}
+  noFile=true;label();
+  return false;
+}
+bgm.addEventListener("error",()=>{
+  if(picked){noFile=true;label();return}
+  if(loadNext())startMusic(4000);
+});
+/* Si no se encuentra el archivo, el botón permite elegirlo a mano */
+const pick=document.createElement("input");pick.type="file";pick.accept="audio/*";
+pick.onchange=()=>{
+  const f=pick.files[0];if(!f)return;
+  picked=true;noFile=false;muted=false;bgm.src=URL.createObjectURL(f);startMusic(2000);
+};
+mBtn.onclick=()=>{
+  if(noFile){pick.click();return}
+  if(muted||bgm.paused){muted=false;startMusic(1500)}
+  else{muted=true;label();fadeTo(0,600,()=>bgm.pause())}
+};
+/* Si el navegador bloquea el autoplay, la música arranca con el primer toque o tecla */
+["pointerdown","keydown","touchstart"].forEach(ev=>addEventListener(ev,e=>{
+  if(muted||noFile||!bgm.paused)return;
+  if(e.target.closest&&e.target.closest("#music-btn"))return;
+  startMusic(4000);
+},{passive:true}));
+loadNext();startMusic(4000);
+
 function go(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active",s.id===id));document.body.dataset.s=id;$("#"+id).scrollTop=0}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)go(b.dataset.go)});
 $("#frase").textContent=CONFIG.bienvenida;
@@ -349,8 +421,8 @@ function draw(t){
   }
 }
 /* saltar la apertura con un toque */
-document.addEventListener("click",()=>{
-  if(!document.body.classList.contains("intro"))return;
+document.addEventListener("click",e=>{
+  if(e.target.closest("#music-btn")||!document.body.classList.contains("intro"))return;
   skip+=Math.max(0,END+.1-IT);cv.style.animation="none";
 });
 requestAnimationFrame(function loop(ms){
